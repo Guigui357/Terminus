@@ -1487,6 +1487,18 @@ static void KSLideLogToContext(void *opaque, const char *message) {
         return YES;
     }
 
+    // iPhone14,5 / 24B156 is still a static bring-up candidate. Its H14
+    // read/zero carriers have not been runtime-validated, and the observed
+    // zero64 result (loaded=1, no loadError) does not prove that the intended
+    // store occurred. Do not start the KRW transport or run any carrier on
+    // this profile until hardware validation is recorded in the source.
+    if ([machine isEqualToString:@"iPhone14,5"] &&
+        [build isEqualToString:@"24B156"]) {
+        return [self fail:
+            @"KRW disabled for unvalidated iPhone14,5/24B156 candidate: zero64 model load completed without a verified store; no kernel I/O was started"
+                         code:17 error:error];
+    }
+
     uint64_t scratch = 0;
     uint64_t ringRuntime = 0;
     uint64_t staticScratchEnd = 0;

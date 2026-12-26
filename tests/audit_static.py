@@ -73,6 +73,14 @@ def main() -> None:
     assert "grabkernel.m in Sources" in project
 
     engine = read(KRW / "krw.m")
+    kaslr_only_gate = engine.index('if (_kaslrOnly)')
+    candidate_guard = engine.index(
+        'KRW disabled for unvalidated iPhone14,5/24B156 candidate'
+    )
+    transport_start = engine.index('[_transport startWithError:&transportError]')
+    assert kaslr_only_gate < candidate_guard < transport_start
+    assert 'zero64 model load completed without a verified store' in engine
+
     readme = read(ROOT / "readme.md")
     assert "- (BOOL)prefersBulkProof" in engine
     assert "return UsesH12NativeReadCarrier(_profile);" in engine
