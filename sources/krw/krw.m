@@ -2290,23 +2290,43 @@ static void KSLideLogToContext(void *opaque, const char *message) {
 - (BOOL)expectedFailResult:(KRWModelLoadResult *)result
                         op:(NSString *)op
                      error:(NSError **)error {
-    NSNumber *underlying = [result.loadError.userInfo[@"_ANEErrorUnderlyingStatus"]
+    NSError *loadError = result ? result.loadError : nil;
+
+    NSNumber *underlying = [loadError.userInfo[@"_ANEErrorUnderlyingStatus"]
         isKindOfClass:NSNumber.class]
-        ? result.loadError.userInfo[@"_ANEErrorUnderlyingStatus"] : nil;
-    NSNumber *stage = [result.loadError.userInfo[@"_ANEErrorLoadStage"]
+        ? loadError.userInfo[@"_ANEErrorUnderlyingStatus"] : nil;
+
+    NSNumber *stage = [loadError.userInfo[@"_ANEErrorLoadStage"]
         isKindOfClass:NSNumber.class]
-        ? result.loadError.userInfo[@"_ANEErrorLoadStage"] : nil;
-    BOOL expected = result && !result.exceptionRaised && !result.loaded &&
-        result.programHandle == 0 && result.loadError &&
-        [result.loadError.domain isEqualToString:@"com.apple.appleneuralengine"] &&
-        (result.loadError.code == 53 || result.loadError.code == 59) &&
-        underlying.unsignedIntValue == 1 && stage.unsignedIntValue == 4;
+        ? loadError.userInfo[@"_ANEErrorLoadStage"] : nil;
+
+    BOOL expected = result && !result.exceptionRaised &&
+        !result.loaded &&
+        result.programHandle == 0 &&
+        loadError &&
+        [loadError.domain isEqualToString:@"com.apple.appleneuralengine"] &&
+        (loadError.code == 53 || loadError.code == 59) &&
+        underlying.unsignedIntValue == 1 &&
+        stage.unsignedIntValue == 4;
+
     if (!expected) {
         return [self fail:[NSString stringWithFormat:
-            @"%@ did not reach the pinned post-store failure: loaded=%d handle=%llu error=%@",
-            op, result.loaded, result.programHandle,
-            result.errorChain ?: @"missing-result"] code:22 error:error];
+            @"%@ diagnostic: exception=%d loaded=%d handle=%llu inputs=%lu outputs=%lu domain=%@ code=%ld underlying=%@ stage=%@ description=%@ chain=%@",
+            op,
+            (int)(result ? result.exceptionRaised : NO),
+            (int)(result ? result.loaded : NO),
+            (unsigned long long)(result ? result.programHandle : 0),
+            (unsigned long)(result ? result.numInputs : 0),
+            (unsigned long)(result ? result.numOutputs : 0),
+            loadError.domain ?: @"none",
+            (long)loadError.code,
+            underlying.stringValue ?: @"none",
+            stage.stringValue ?: @"none",
+            loadError.localizedDescription ?: @"none",
+            result.errorChain ?: @"missing-result"
+        ] code:22 error:error];
     }
+
     return YES;
 }
 
