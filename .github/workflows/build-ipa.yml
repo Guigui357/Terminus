@@ -51,7 +51,7 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          APP="$(find build -type d -name 'Terminus.app' -path '*Release-iphoneos*' | head -n 1)"
+          APP="$(find build -type d -name 'Terminus.app' -path '*Release-iphoneos*' -print -quit)"
           test -n "$APP"
           echo "APP=$APP"
           ls -la "$APP"
@@ -112,7 +112,7 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          APP="$(find demo/build build -type d -name 'Demo.app' -path '*Release-iphoneos*' 2>/dev/null | head -n 1)"
+          APP="$(find demo/build build -type d -name 'Demo.app' -path '*Release-iphoneos*' -print -quit 2>/dev/null || true)"
           test -n "$APP"
           echo "APP=$APP"
           ls -la "$APP"
